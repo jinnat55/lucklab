@@ -114,6 +114,46 @@ footer p{margin:0 0 6px}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--primary);text-decoration:underline}
 .copybox{width:100%;min-height:90px;font-family:var(--mono);font-size:13px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- depth & realism pass ---------- */
+:root{--sh1:0 1px 2px rgba(20,30,40,.10),0 6px 16px rgba(20,30,40,.10),0 18px 40px rgba(20,30,40,.10);--edge:#064a47}
+body{background-image:radial-gradient(900px 500px at 12% -10%,rgba(11,110,105,.16),transparent 60%),radial-gradient(800px 480px at 100% 0,rgba(194,65,12,.10),transparent 60%),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:auto,auto,24px 24px,24px 24px;background-attachment:fixed}
+@media(prefers-color-scheme:dark){:root{--sh1:0 1px 2px rgba(0,0,0,.5),0 10px 28px rgba(0,0,0,.45),0 24px 60px rgba(0,0,0,.4);--edge:#1f7f78}}
+header{position:relative;padding:18px 20px;border-radius:18px;background:linear-gradient(145deg,var(--surface),var(--paper));box-shadow:var(--sh1),inset 0 1px 0 rgba(255,255,255,.7);border:1px solid var(--line);overflow:hidden}
+.logo{font-size:34px;text-shadow:0 2px 0 rgba(0,0,0,.08)}
+@media(min-width:900px){.logo{font-size:46px}}
+.logo span{background:linear-gradient(180deg,#FFE9A3,#F6C94B);box-shadow:0 3px 0 #C99A1C,0 8px 14px rgba(150,110,0,.35);border-radius:8px;padding:0 10px;display:inline-block;transform:rotate(-2deg)}
+.pill{border:1px solid var(--line);box-shadow:var(--sh1)}
+.scene{perspective:520px;width:84px;height:84px;margin-left:auto;flex:none}
+.die{position:relative;width:56px;height:56px;margin:14px;transform-style:preserve-3d;animation:spin 14s linear infinite}
+.die i{position:absolute;inset:0;border-radius:10px;background:linear-gradient(145deg,#fff,#e9e4d6);border:1px solid rgba(0,0,0,.18);display:grid;place-items:center;font:700 22px/1 var(--mono);color:#0B6E69;backface-visibility:visible}
+.die i:nth-child(1){transform:translateZ(28px)}.die i:nth-child(2){transform:rotateY(180deg) translateZ(28px)}
+.die i:nth-child(3){transform:rotateY(90deg) translateZ(28px)}.die i:nth-child(4){transform:rotateY(-90deg) translateZ(28px)}
+.die i:nth-child(5){transform:rotateX(90deg) translateZ(28px)}.die i:nth-child(6){transform:rotateX(-90deg) translateZ(28px)}
+@keyframes spin{from{transform:rotateX(-24deg) rotateY(0)}to{transform:rotateX(-24deg) rotateY(360deg)}}
+@media(prefers-reduced-motion:reduce){.die{animation:none;transform:rotateX(-24deg) rotateY(-30deg)}}
+@media(max-width:480px){.scene{display:none}}
+nav li{border-width:1px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+nav li[aria-current=step]{background:linear-gradient(180deg,#FFE9A3,#F6C94B);box-shadow:0 3px 0 #C99A1C,0 8px 14px rgba(150,110,0,.3)}
+.card{border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh1),inset 0 1px 0 rgba(255,255,255,.8);background:linear-gradient(180deg,var(--surface),color-mix(in srgb,var(--surface) 92%,var(--paper)))}
+.locked-card{border:2px solid var(--primary);box-shadow:var(--sh1),0 0 0 4px rgba(11,110,105,.12)}
+input[type=text],input[type=number],textarea,select{border-radius:12px;box-shadow:inset 0 2px 4px rgba(0,0,0,.06)}
+input:focus,textarea:focus,select:focus{border-color:var(--primary)}
+.btn{border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 0 var(--line),0 8px 14px rgba(0,0,0,.08);transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(3px);box-shadow:0 0 0 var(--line)}
+.btn.primary{border-color:var(--edge);background:linear-gradient(180deg,color-mix(in srgb,var(--primary) 85%,#fff),var(--primary));box-shadow:0 4px 0 var(--edge),0 12px 20px rgba(11,110,105,.30);text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.btn.primary:active{transform:translateY(4px);box-shadow:0 0 0 var(--edge)}
+.stage{border:1px solid var(--line);border-radius:24px;min-height:280px;background:radial-gradient(120% 120% at 30% 15%,color-mix(in srgb,var(--surface) 80%,#fff),var(--surface));box-shadow:0 6px 0 var(--line),0 24px 44px rgba(0,0,0,.18),inset 0 2px 0 rgba(255,255,255,.8);transition:transform .12s,box-shadow .12s,background .2s}
+.stage:active{transform:translateY(5px);box-shadow:0 1px 0 var(--line),0 8px 16px rgba(0,0,0,.18)}
+.stage[data-state=waiting]{background:radial-gradient(120% 120% at 30% 15%,#3b4560,var(--wait));box-shadow:0 6px 0 #1a2030,0 24px 44px rgba(0,0,0,.3)}
+.stage[data-state=go]{background:radial-gradient(120% 120% at 30% 15%,#27b583,var(--go));box-shadow:0 6px 0 #0b5b41,0 0 60px rgba(18,128,92,.5),0 24px 44px rgba(0,0,0,.25)}
+.stage[data-state=msg]{border:4px solid var(--accent)}
+.badge{border-width:2px;border-radius:18px;box-shadow:var(--sh1);background:linear-gradient(180deg,var(--surface),var(--paper))}
+.badge.REAL{box-shadow:var(--sh1),0 0 0 6px rgba(22,101,52,.12)}.badge.CANT{box-shadow:var(--sh1),0 0 0 6px rgba(30,64,175,.12)}.badge.LUCK{box-shadow:var(--sh1),0 0 0 6px rgba(146,64,14,.12)}
+.banner{border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh1)}
+canvas{border-radius:14px}
+progress{border-radius:999px}
 </style>
 </head>
 <body>
@@ -124,6 +164,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
 <header>
   <h1 class="logo"><span>Luck</span>Lab</h1>
   <span class="pill">🔒 Offline · nothing leaves your device</span>
+  <div class="scene" aria-hidden="true"><div class="die"><i>?</i><i>A</i><i>B</i><i>=</i><i>±</i><i>p</i></div></div>
   <p class="tag">Was it real, or was it luck?</p>
 </header>
 <nav aria-label="Steps"><ol id="steps">
