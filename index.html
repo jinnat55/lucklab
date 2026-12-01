@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LuckLab: Fair-Test Mode — was it real, or was it luck?</title>
+<meta name="description" content="An offline fair-test lab: lock your rules, run a 2-minute self-experiment, and see in 10,000 parallel worlds whether your result was real or luck.">
+<style>
+:root{
+  --paper:#FAF7F0;--surface:#FFFFFF;--ink:#1B1F2A;--muted:#4E5566;--line:#D9D3C4;
+  --primary:#0B6E69;--primary-hover:#08524E;--on-primary:#FFFFFF;--accent:#C2410C;--highlight:#FDE68A;--on-highlight:#1B1F2A;
+  --real:#166534;--cant:#1E40AF;--luck:#92400E;--go:#12805C;--on-go:#FFFFFF;--wait:#2B3242;--focus:#F59E0B;--bar:#8A93A6;
+  --grid:rgba(27,31,42,.04);
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{--paper:#12151C;--surface:#1B2030;--ink:#ECE8DD;--muted:#A9B0C0;--line:#2F3647;--primary:#4FC1B8;--primary-hover:#6fd3cb;--on-primary:#0B1B1A;
+  --accent:#FB923C;--highlight:#5B4A12;--on-highlight:#FFF4C2;--real:#4ADE80;--cant:#93B4FF;--luck:#FBBF24;--go:#15A374;--on-go:#06140F;--wait:#3A4256;--grid:rgba(236,232,221,.05)}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background-color:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+[hidden]{display:none!important}
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip{position:absolute;left:8px;top:-60px;background:var(--ink);color:var(--paper);padding:12px 16px;border-radius:8px;z-index:50;font-weight:700}
+.skip:focus{top:8px}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+@media(min-width:600px){.wrap{padding:24px}}
+@media(min-width:900px){body[data-step=verdict] .wrap{max-width:1040px}}
+a{color:var(--primary)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;box-shadow:inset 0 0 0 1px var(--ink)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;justify-content:space-between;margin-bottom:16px}
+.logo{font-size:28px;font-weight:800;margin:0;letter-spacing:-.02em;line-height:1.1}
+@media(min-width:900px){.logo{font-size:40px}}
+.logo span{background:var(--highlight);color:var(--on-highlight);padding:0 6px;border-radius:4px}
+.tag{margin:0;color:var(--muted);font-size:18px;flex-basis:100%;order:3}
+.pill{border:2px solid var(--ink);border-radius:999px;padding:4px 12px;font-size:14px;background:var(--surface);font-weight:600}
+nav ol{list-style:none;margin:0 0 24px;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+nav li{border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-size:14px;color:var(--muted);background:var(--surface)}
+nav li[aria-current=step]{border-color:var(--ink);color:var(--ink);font-weight:700;background:var(--highlight);color:var(--on-highlight)}
+nav li.done{color:var(--ink);border-color:var(--primary)}
+h2{font-size:28px;margin:0 0 8px;line-height:1.2}
+h3{font-size:18px;margin:0 0 8px}
+section:focus,h2:focus{outline:none;box-shadow:none}
+.card{background:var(--surface);border:2px solid var(--ink);border-radius:10px;box-shadow:4px 4px 0 var(--ink);padding:16px;margin:0 0 24px}
+@media(min-width:600px){.card{padding:24px}}
+.field{margin:0 0 20px;border:0;padding:0;min-width:0}
+label,legend{display:block;font-weight:700;margin-bottom:4px;padding:0}
+.opt{font-weight:400;color:var(--muted)}
+.hint{color:var(--muted);font-size:14px;margin:4px 0 0}
+input[type=text],input[type=number],textarea,select{width:100%;min-height:44px;padding:8px 12px;font:inherit;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:8px}
+input[readonly],input:disabled,textarea:disabled,select:disabled{background:var(--paper);color:var(--muted)}
+textarea{resize:vertical;min-height:80px}
+input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--accent)}
+.err{color:var(--accent);font-weight:700;margin:4px 0 0;font-size:14px}
+.err::before{content:"⚠ "}
+.radios{display:flex;flex-direction:column;gap:4px}
+.radios label,.check{font-weight:400;display:flex;align-items:center;gap:10px;min-height:44px;margin:0;cursor:pointer}
+.radios input,.check input{width:22px;height:22px;flex:none;accent-color:var(--primary)}
+.row2{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:600px){.row2{grid-template-columns:1fr 1fr}}
+.btn{font:inherit;font-weight:700;min-height:44px;padding:12px 20px;border-radius:8px;border:2px solid var(--ink);cursor:pointer;background:var(--surface);color:var(--ink)}
+.btn.primary{background:var(--primary);color:var(--on-primary)}
+.btn.primary:hover{background:var(--primary-hover)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.small{min-height:44px;padding:8px 14px}
+.link{font:inherit;background:none;border:0;color:var(--primary);text-decoration:underline;cursor:pointer;min-height:44px;padding:8px 4px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.fp{font-family:var(--mono);background:var(--highlight);color:var(--on-highlight);padding:2px 6px;border-radius:4px;font-variant-numeric:tabular-nums}
+.hl{background:var(--highlight);color:var(--on-highlight);padding:0 4px;border-radius:3px;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.locked-card{border-color:var(--primary)}
+.topbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:12px}
+.topbar strong{font-size:18px}
+progress{flex:1;min-width:120px;height:16px;accent-color:var(--primary)}
+.cond{font-size:22px;font-weight:800;margin:0 0 4px}
+.wtag{display:inline-block;background:var(--line);color:var(--ink);border-radius:999px;padding:2px 12px;font-size:14px;font-weight:700;margin-left:8px;vertical-align:middle}
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-height:260px;border:2px solid var(--ink);border-radius:10px;
+  background:var(--surface);color:var(--ink);font:inherit;font-size:22px;font-weight:700;text-align:center;padding:16px;cursor:pointer;box-shadow:4px 4px 0 var(--ink);margin-bottom:24px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.stage[data-state=waiting]{background:var(--wait);color:#fff}
+.stage[data-state=go]{background:var(--go);color:var(--on-go);font-size:40px}
+.stage[data-state=msg]{border-color:var(--accent);border-width:4px}
+.stage small{font-size:16px;font-weight:400}
+.tblwrap{overflow-x:auto;margin-bottom:16px}
+table{border-collapse:collapse;width:100%;min-width:300px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);font-size:14px}
+tr.wu{opacity:.6}
+.badge{display:inline-flex;align-items:center;gap:12px;border:3px solid var(--ink);background:var(--surface);border-radius:10px;padding:8px 20px;
+  font-size:28px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin:0 0 16px;animation:stamp .2s ease-out}
+.badge.REAL{border-color:var(--real);color:var(--real)}.badge.CANT{border-color:var(--cant);color:var(--cant)}.badge.LUCK{border-color:var(--luck);color:var(--luck)}
+@keyframes stamp{from{transform:scale(1.15)}to{transform:scale(1)}}
+.banner{background:var(--highlight);color:var(--on-highlight);border:2px solid var(--ink);border-radius:8px;padding:8px 12px;font-weight:700;margin:0 0 16px}
+.headline{font-size:18px;margin:0 0 8px}
+.vgrid{display:grid;gap:24px;grid-template-columns:1fr}
+@media(min-width:900px){.vgrid{grid-template-columns:3fr 2fr}}
+.vgrid>.card{margin:0}
+canvas{display:block;width:100%;max-width:100%}
+.cap{font-size:14px;color:var(--muted);margin:8px 0 0}
+dl.nums{margin:0;display:grid;gap:12px}
+dl.nums dt{font-size:14px;color:var(--muted)}
+dl.nums dd{margin:0;font-size:18px;font-weight:700}
+ul.plain{margin:0;padding-left:20px}
+ul.plain li{margin-bottom:6px}
+.pr{border-left:6px solid var(--line);padding-left:12px}
+.pr.warn{border-color:var(--accent)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 20px;border-radius:999px;font-weight:700;z-index:60;max-width:90vw}
+#alert{position:sticky;top:0;z-index:40}
+#alert:not(:empty){background:var(--accent);color:#fff;padding:10px 16px;font-weight:700;text-align:center}
+footer{border-top:2px solid var(--line);padding-top:16px;color:var(--muted);font-size:14px}
+footer p{margin:0 0 6px}
+.fade{animation:fade .15s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--primary);text-decoration:underline}
+.copybox{width:100%;min-height:90px;font-family:var(--mono);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<div id="live" class="sr-only" aria-live="polite"></div>
+<div id="alert" role="alert"></div>
+<div class="wrap">
+<header>
+  <h1 class="logo"><span>Luck</span>Lab</h1>
+  <span class="pill">🔒 Offline · nothing leaves your device</span>
+  <p class="tag">Was it real, or was it luck?</p>
+</header>
+<nav aria-label="Steps"><ol id="steps">
+  <li id="nav-ask">1 Ask</li><li id="nav-run">2 Run</li><li id="nav-verdict">3 Verdict</li>
+</ol></nav>
+
+<main id="main">
+<section id="ask" aria-labelledby="h-ask" tabindex="-1">
+  <h2 id="h-ask" tabindex="-1">1 · Ask and lock your rules</h2>
+  <p>Write your rules down <em>before</em> you see any data. Once locked they cannot change — that is what keeps the test fair.</p>
+  <form id="askForm" class="card" novalidate>
+    <div class="field">
+      <label for="q">Your what-if question <span class="opt">(required)</span></label>
+      <textarea id="q" maxlength="200" placeholder="Does listening to music make my reactions slower?" aria-describedby="e-q"></textarea>
+      <p class="err" id="e-q" hidden></p>
+    </div>
+    <fieldset class="field">
+      <legend>Data source <span class="opt">(required)</span></legend>
+      <div class="radios">
+        <label><input type="radio" name="mode" value="reaction" checked> Built-in reaction test (measures ms)</label>
+        <label><input type="radio" name="mode" value="manual"> Enter my own numbers</label>
+      </div>
+    </fieldset>
+    <div class="row2">
+      <div class="field">
+        <label for="measure">One outcome you will measure <span class="opt">(required)</span></label>
+        <input type="text" id="measure" maxlength="60" placeholder="Heart rate after 20 squats" aria-describedby="h-measure e-measure">
+        <p class="hint" id="h-measure" hidden>Fixed by the reaction test</p>
+        <p class="err" id="e-measure" hidden></p>
+      </div>
+      <div class="field">
+        <label for="unit">Unit <span class="opt">(required)</span></label>
+        <input type="text" id="unit" maxlength="15" placeholder="bpm" aria-describedby="h-unit e-unit">
+        <p class="hint" id="h-unit" hidden>Fixed by the reaction test</p>
+        <p class="err" id="e-unit" hidden></p>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="condA">Condition A <span class="opt">(required)</span></label>
+        <input type="text" id="condA" maxlength="40" placeholder="No music" aria-describedby="e-condA">
+        <p class="err" id="e-condA" hidden></p>
+      </div>
+      <div class="field">
+        <label for="condB">Condition B <span class="opt">(required)</span></label>
+        <input type="text" id="condB" maxlength="40" placeholder="Music on" aria-describedby="e-condB">
+        <p class="err" id="e-condB" hidden></p>
+      </div>
+    </div>
+    <fieldset class="field" aria-describedby="h-better">
+      <legend>Which is better?</legend>
+      <div class="radios">
+        <label><input type="radio" name="better" value="lower" checked> Lower is better</label>
+        <label><input type="radio" name="better" value="higher"> Higher is better</label>
+      </div>
+      <p class="hint" id="h-better" hidden>Fixed by the reaction test</p>
+    </fieldset>
+    <fieldset class="field" aria-describedby="h-pred">
+      <legend>Your prediction (decides the test type)</legend>
+      <div class="radios">
+        <label><input type="radio" name="pred" value="A"> A will be better</label>
+        <label><input type="radio" name="pred" value="B"> B will be better</label>
+        <label><input type="radio" name="pred" value="none" checked> No prediction</label>
+      </div>
+      <p class="hint" id="h-pred">A prediction made before the data makes a one-sided test fair. No prediction = two-sided test.</p>
+    </fieldset>
+    <div class="field">
+      <label for="nPer">Trials per condition</label>
+      <select id="nPer" aria-describedby="h-n"><option>8</option><option selected>10</option><option>15</option><option>20</option></select>
+      <p class="hint" id="h-n">First 2 of each are warm-up and not counted.</p>
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="blind" aria-describedby="h-blind"> Blind-code mode: hide which condition is which (shown as X and Y) until the end</label>
+      <p class="hint" id="h-blind">Useful when someone else sets up the condition for you.</p>
+    </div>
+    <div class="btns">
+      <button type="submit" class="btn primary" id="lockBtn">Lock it <span aria-hidden="true">🔒</span></button>
+      <button type="button" class="btn" id="exampleBtn">Try an example</button>
+      <button type="button" class="link" id="sampleBtn">See a sample verdict (no trials)</button>
+    </div>
+  </form>
+  <div class="card locked-card" id="lockedCard" hidden>
+    <p id="lockedText" style="margin-top:0"></p>
+    <div class="btns">
+      <button type="button" class="btn primary" id="startBtn">Start the run →</button>
+      <button type="button" class="btn" id="overBtn">Start over (new question)</button>
+    </div>
+  </div>
+</section>
+
+<section id="run" aria-labelledby="h-run" tabindex="-1" hidden>
+  <h2 id="h-run" tabindex="-1">2 · Run the test</h2>
+  <p class="hint" style="margin-top:0">Closing this tab erases the run. Export first.</p>
+  <div class="topbar">
+    <strong id="trialNo">Trial 1 of 20</strong>
+    <progress id="prog" max="20" value="0" aria-label="Run progress"></progress>
+    <button type="button" class="btn small" id="abortBtn">Abort run</button>
+  </div>
+  <div class="card" id="condCard">
+    <p class="cond" id="condLabel"></p>
+    <p style="margin:0" id="condInstr">Set up this condition now.</p>
+    <details id="helper" hidden><summary>Helper only: show the real condition</summary><p id="helperText" style="margin:0"></p></details>
+  </div>
+  <div id="reactionPanel">
+    <button type="button" class="stage" id="stage" data-state="ready" tabindex="0"><span id="stageMain"></span><small id="stageSub"></small></button>
+  </div>
+  <form id="manualPanel" class="card" novalidate hidden>
+    <label for="mval" id="mlabel">Value</label>
+    <input type="number" step="any" inputmode="decimal" id="mval" aria-describedby="e-mval">
+    <p class="err" id="e-mval" hidden>Enter a number, e.g. 72.5.</p>
+    <div class="btns" style="margin-top:12px">
+      <button type="submit" class="btn primary">Record value</button>
+      <button type="button" class="btn" id="undoBtn">Undo last</button>
+    </div>
+  </form>
+  <h3>Trial log</h3>
+  <div class="tblwrap"><table id="log"><thead><tr><th>Order</th><th>Condition</th><th>Value</th><th>Note</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section id="verdict" aria-labelledby="h-verdict" tabindex="-1" hidden>
+  <h2 id="h-verdict" tabindex="-1">3 · Verdict</h2>
+  <div class="banner" id="sampleBanner" hidden>SAMPLE DATA — made up for demonstration, not a real experiment.</div>
+  <div id="vIncomplete" class="card" hidden><p id="incText" style="margin:0"></p></div>
+  <div id="vFull">
+    <div class="card" id="reveal" hidden></div>
+    <div id="badge" class="badge"></div>
+    <p class="headline" id="vHead"></p>
+    <p id="vBody" style="margin-top:0"></p>
+    <p class="cap" id="vTest"></p>
+    <p class="cap" id="vOutlier" hidden></p>
+    <div class="vgrid" style="margin-top:24px">
+      <div class="card">
+        <h3>10,000 parallel worlds</h3>
+        <canvas id="hist" role="img"></canvas>
+        <p class="cap" id="histCount" aria-hidden="true"></p>
+        <p class="cap" id="histCap"></p>
+      </div>
+      <div class="card">
+        <h3>The numbers</h3>
+        <dl class="nums" id="nums"></dl>
+      </div>
+    </div>
+    <div class="card" style="margin-top:24px" id="pracBox"><h3>Practice-effect check</h3><p id="pracText" style="margin:0"></p></div>
+    <div class="card"><h3>What this cannot tell you</h3><ul class="plain" id="cannot"></ul></div>
+  </div>
+  <div class="card">
+    <h3>Export</h3>
+    <div class="btns">
+      <button type="button" class="btn" id="pngBtn">Download PNG card</button>
+      <button type="button" class="btn" id="csvBtn">Download CSV</button>
+      <button type="button" class="btn" id="jsonBtn">Download JSON</button>
+      <button type="button" class="btn" id="copyBtn">Copy summary</button>
+    </div>
+    <textarea id="copyBox" class="copybox" readonly hidden aria-label="Summary text to copy"></textarea>
+    <div class="btns" style="margin-top:16px">
+      <button type="button" class="btn primary" id="againBtn">Run again with same rules</button>
+      <button type="button" class="btn" id="newBtn">New question</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>🔒 Runs fully offline. No data leaves your device — no cookies, no analytics, no servers.</p>
+  <p>LuckLab is a learning tool. Not medical advice.</p>
+  <p>Built with Claude (Anthropic) assistance; see README. MIT License.</p>
+</footer>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var EPS=1e-9;
+var SAMPLE={question:'Does a 2-minute walk before studying change my reaction time?',measure:'Reaction time',unit:'ms',condA:'Sitting',condB:'After walk',better:'lower',prediction:'B',mode:'manual',nPerCond:10,blind:false,
+  A:[341,329,318,322,335,309,327,316,331,320],B:[330,315,296,288,301,292,284,299,290,305]};
+
+/* ---------- stats ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mean(x){var s=0;for(var i=0;i<x.length;i++)s+=x[i];return s/x.length}
+function variance(x){var m=mean(x),s=0;for(var i=0;i<x.length;i++)s+=(x[i]-m)*(x[i]-m);return s/(x.length-1)}
+function shuffle(arr,rng){for(var i=arr.length-1;i>0;i--){var j=Math.floor(rng()*(i+1));var t=arr[i];arr[i]=arr[j];arr[j]=t}}
+function permTest(a,b,better,prediction,rng,N){
+  N=N||10000;var s=better==='higher'?1:-1,nA=a.length,nB=b.length;
+  var obs=s*(mean(b)-mean(a));var pooled=a.concat(b),tot=0;for(var i=0;i<pooled.length;i++)tot+=pooled[i];
+  var perm=new Float64Array(N),hits=new Uint8Array(N),c=0,c2=0;
+  for(var k=0;k<N;k++){
+    shuffle(pooled,rng);var sa=0;for(var j=0;j<nA;j++)sa+=pooled[j];
+    var e=s*((tot-sa)/nB-sa/nA);perm[k]=s*e;var hit;
+    if(prediction==='B')hit=e>=obs-EPS;else if(prediction==='A')hit=e<=obs+EPS;else hit=Math.abs(e)>=Math.abs(obs)-EPS;
+    if(hit){c++;hits[k]=1}
+    if(Math.abs(e)>=Math.abs(obs)-EPS)c2++;
+  }
+  return{obs:obs,perm:perm,hits:hits,p:(c+1)/(N+1),p2:(c2+1)/(N+1)};
+}
+function bootstrapCI(a,b,rng,N){
+  N=N||10000;var d=new Float64Array(N),nA=a.length,nB=b.length;
+  for(var i=0;i<N;i++){var sa=0,sb=0,j;for(j=0;j<nA;j++)sa+=a[Math.floor(rng()*nA)];for(j=0;j<nB;j++)sb+=b[Math.floor(rng()*nB)];d[i]=sb/nB-sa/nA}
+  d.sort();return[d[Math.floor(0.025*N)-1],d[Math.ceil(0.975*N)-1]];
+}
+function ranks(x){
+  var n=x.length,idx=[];for(var i=0;i<n;i++)idx.push(i);idx.sort(function(p,q){return x[p]-x[q]});
+  var r=new Array(n),i2=0;while(i2<n){var j=i2;while(j+1<n&&x[idx[j+1]]===x[idx[i2]])j++;var avg=(i2+j)/2+1;for(var k=i2;k<=j;k++)r[idx[k]]=avg;i2=j+1}
+  return r;
+}
+function pearson(x,y){
+  var n=x.length,mx=mean(x),my=mean(y),sxy=0,sxx=0,syy=0;
+  for(var i=0;i<n;i++){var dx=x[i]-mx,dy=y[i]-my;sxy+=dx*dy;sxx+=dx*dx;syy+=dy*dy}
+  return(sxx===0||syy===0)?0:sxy/Math.sqrt(sxx*syy);
+}
+function spearman(x,y){return pearson(ranks(x),ranks(y))}
+function practiceCheck(counted,rng){
+  var sorted=counted.slice().sort(function(p,q){return p.order-q.order});
+  var byC={A:[],B:[]};sorted.forEach(function(t){byC[t.cond].push(t.value)});
+  var m={A:mean(byC.A),B:mean(byC.B)};
+  var r=sorted.map(function(t){return t.value-m[t.cond]}),ord=sorted.map(function(t){return t.order});
+  var constant=r.every(function(v){return Math.abs(v-r[0])<EPS});
+  if(constant)return{rho:0,p:null,flag:false,skipped:true};
+  var rx=ranks(ord),ry=ranks(r),rho=pearson(rx,ry),cnt=0,M=2000;
+  for(var i=0;i<M;i++){shuffle(ry,rng);if(Math.abs(pearson(rx,ry))>=Math.abs(rho)-EPS)cnt++}
+  var pc=(cnt+1)/(M+1);
+  return{rho:rho,p:pc,flag:pc<=0.05,skipped:false};
+}
+function agrees(obs,prediction){return prediction==='none'||(prediction==='B'?obs>0:obs<0)}
+function decide(r){
+  var pred=r.prediction;
+  if(r.nA<5||r.nB<5)return{verdict:'CANT',reason:'too few counted trials (need at least 5 per condition)'};
+  if(r.sdPooled===0&&r.rawDiff===0)return{verdict:'CANT',reason:'every value was identical — there is no variation to test'};
+  if(r.sdPooled===0){return(r.p<=0.05&&agrees(r.obs,pred))?{verdict:'REAL',reason:''}:{verdict:'CANT',reason:''}}
+  if(r.p<=0.05&&r.excludesZero&&agrees(r.obs,pred))return{verdict:'REAL',reason:''};
+  if(pred!=='none'&&r.p2<=0.05&&!agrees(r.obs,pred))return{verdict:'CANT',reason:'the gap went the OPPOSITE way to your prediction; a one-sided test can\'t confirm it — lock a new test to check it'};
+  if(r.p2>=0.5&&r.lo<=0&&0<=r.hi&&(r.hi-r.lo)/2<=0.5*r.sdPooled)return{verdict:'LUCK',reason:''};
+  return{verdict:'CANT',reason:''};
+}
+function extraTrials(r){
+  if(r.nA<2||r.nB<2||!(r.sdPooled>0))return'';
+  var zA=r.prediction==='none'?1.960:1.645,zB=0.8416,d=Math.abs(r.rawDiff);
+  if(d===0)return'No gap at all — more trials are unlikely to change this.';
+  var need=Math.ceil(2*Math.pow(zA+zB,2)*r.sdPooled*r.sdPooled/(d*d));
+  if(need>200)return'More than 200 per condition — the gap may be too small to matter.';
+  return'≈ '+Math.max(0,need-Math.min(r.nA,r.nB))+' more counted trials per condition (rough estimate, assumes the gap you saw is real).';
+}
+function analyze(o){
+  var a=o.a,b=o.b,r={nA:a.length,nB:b.length,better:o.better,prediction:o.prediction,seed:o.seed};
+  var nameA=o.nameA||'A',nameB=o.nameB||'B';
+  r.testType=o.prediction==='none'?'two-sided':'one-sided (you predicted '+(o.prediction==='A'?nameA:nameB)+' would be better)';
+  if(r.nA<2||r.nB<2){r.meanA=a.length?mean(a):NaN;r.meanB=b.length?mean(b):NaN;r.rawDiff=r.meanB-r.meanA;r.sdPooled=NaN;r.p=r.p2=NaN;r.lo=r.hi=NaN;
+    var d0=decide(r);r.verdict=d0.verdict;r.reason=d0.reason;r.extra='';r.practice=null;r.perm=null;return r}
+  var rng=mulberry32(o.seed);
+  r.meanA=mean(a);r.meanB=mean(b);r.rawDiff=r.meanB-r.meanA;
+  var pt=permTest(a,b,o.better,o.prediction,rng);r.obs=pt.obs;r.perm=pt.perm;r.hits=pt.hits;r.p=pt.p;r.p2=pt.p2;
+  var ci=bootstrapCI(a,b,rng);r.lo=ci[0];r.hi=ci[1];r.excludesZero=r.lo>0||r.hi<0;
+  r.sdPooled=Math.sqrt(((r.nA-1)*variance(a)+(r.nB-1)*variance(b))/(r.nA+r.nB-2));
+  if(r.sdPooled<=1e-9*Math.max(1,Math.abs(r.meanA),Math.abs(r.meanB)))r.sdPooled=0;if(Math.abs(r.rawDiff)<=1e-9*Math.max(1,Math.abs(r.meanA),Math.abs(r.meanB)))r.rawDiff=0;
+  var counted=o.counted;
+  if(!counted){counted=[];a.forEach(function(v,i){counted.push({order:2*i+1,cond:'A',value:v})});b.forEach(function(v,i){counted.push({order:2*i+2,cond:'B',value:v})})}
+  r.practice=practiceCheck(counted,rng);
+  var d=decide(r);r.verdict=d.verdict;r.reason=d.reason;r.extra=r.verdict==='CANT'?extraTrials(r):'';
+  return r;
+}
+function sampleVals(){return{a:SAMPLE.A.slice(2),b:SAMPLE.B.slice(2)}}
+
+/* ---------- utils ---------- */
+function fmt(x,signed){if(!isFinite(x))return'—';var s=Math.abs(x)<0.05?'0.0':x.toFixed(1);if(signed&&x>=0.05)s='+'+s;return s}
+function fmtP(p){return p<0.001?'< 0.001':p.toFixed(3)}
+function pEq(p){return p<0.001?'p < 0.001':'p = '+p.toFixed(3)}
+function worldsPhrase(p){return p<0.01?'fewer than 1 of 100':Math.round(100*p)+' of 100'}
+function pad2(n){return(n<10?'0':'')+n}
+function shortFp(fp){return'LL-'+fp.slice(0,4)+'-'+fp.slice(4,8)+'-'+fp.slice(8,12)}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+var liveEl=$('live'),liveFlip=false;
+function announce(t){liveFlip=!liveFlip;liveEl.textContent=t+(liveFlip?'':' ')}
+function showAlert(t){var a=$('alert');a.textContent=t;if(t)setTimeout(function(){if(a.textContent===t)a.textContent=''},6000)}
+var toastT;function toast(t){var e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){e.hidden=true},3500)}
+var reduce=function(){return window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches};
+function hex(buf){return Array.prototype.map.call(new Uint8Array(buf),function(b){return('0'+b.toString(16)).slice(-2)}).join('')}
+function fnv(str,seed){var h=seed>>>0;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return('00000000'+h.toString(16)).slice(-8)}
+async function fingerprint(str){
+  try{if(window.crypto&&crypto.subtle){var d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));return{hex:hex(d),fallback:false}}}catch(e){}
+  var h=fnv(str,0x811c9dc5)+fnv(str,0x01000193)+fnv(str+'#',0x811c9dc5)+fnv(str+'#',0x01000193);
+  return{hex:h,fallback:true};
+}
+function coin(){var u=new Uint8Array(1);crypto.getRandomValues(u);return u[0]&1}
+
+/* ---------- state ---------- */
+var state={step:'ask',locked:null,schedule:[],blindMap:null,trials:[],results:null,run:1,aborted:false};
+function total(){return state.locked?2*state.locked.nPerCond:0}
+function nameOf(c){return c==='A'?state.locked.condA:state.locked.condB}
+
+/* ---------- steps ---------- */
+function showStep(s){
+  state.step=s;document.body.dataset.step=s;
+  ['ask','run','verdict'].forEach(function(id){var el=$(id);el.hidden=id!==s;if(id===s){el.classList.remove('fade');void el.offsetWidth;if(!reduce())el.classList.add('fade')}});
+  var order=['ask','run','verdict'],ci=order.indexOf(s);
+  order.forEach(function(id,i){
+    var li=$('nav-'+id);li.removeAttribute('aria-current');li.className='';
+    var base=li.getAttribute('data-t')||li.textContent;li.setAttribute('data-t',base);
+    li.textContent=base;
+    if(i<ci){li.className='done';li.textContent='✓ '+base;var sp=document.createElement('span');sp.className='sr-only';sp.textContent=' done';li.appendChild(sp)}
+    if(i===ci)li.setAttribute('aria-current','step');
+  });
+  var h=$('h-'+s);window.scrollTo(0,0);h.focus({preventScroll:true});
+}
+
+/* ---------- Ask ---------- */
+var F={q:$('q'),measure:$('measure'),unit:$('unit'),condA:$('condA'),condB:$('condB'),nPer:$('nPer'),blind:$('blind')};
+function radio(name){var e=document.querySelector('input[name='+name+']:checked');return e?e.value:null}
+function setRadio(name,v){var e=document.querySelector('input[name='+name+'][value="'+v+'"]');if(e)e.checked=true}
+var autoFilled=false;
+function applyMode(){
+  var rx=radio('mode')==='reaction';
+  F.measure.readOnly=F.unit.readOnly=rx;
+  document.querySelectorAll('input[name=better]').forEach(function(e){e.disabled=rx});
+  ['measure','unit','better'].forEach(function(k){$('h-'+k).hidden=!rx});
+  if(rx){F.measure.value='Reaction time';F.unit.value='ms';setRadio('better','lower');autoFilled=true}
+  else if(autoFilled){F.measure.value='';F.unit.value='';autoFilled=false}
+}
+document.querySelectorAll('input[name=mode]').forEach(function(e){e.addEventListener('change',applyMode)});
+function setErr(id,msg){var e=$('e-'+id),f=$(id);if(msg){e.textContent=msg;e.hidden=false;f.setAttribute('aria-invalid','true')}else{e.hidden=true;e.textContent='';f.removeAttribute('aria-invalid')}}
+function validate(){
+  var bad=[],req='Please fill this in — locked rules need it.';
+  var lim={q:200,measure:60,unit:15,condA:40,condB:40};
+  ['q','measure','unit','condA','condB'].forEach(function(k){
+    var v=F[k].value.trim(),m=null;
+    if(!v)m=req;else if(v.length>lim[k])m='Keep it under '+lim[k]+' characters.';
+    setErr(k,m);if(m)bad.push(k);
+  });
+  if(F.condA.value.trim()&&F.condA.value.trim().toLowerCase()===F.condB.value.trim().toLowerCase()){setErr('condB','Conditions A and B must be different.');if(bad.indexOf('condB')<0)bad.push('condB')}
+  if(bad.length){var order=['q','measure','unit','condA','condB'];bad.sort(function(x,y){return order.indexOf(x)-order.indexOf(y)});F[bad[0]].focus();showAlert('Please fix the highlighted fields.');return false}
+  showAlert('');return true;
+}
+var lockBusy=false;
+function setFormDisabled(d){
+  document.querySelectorAll('#askForm input,#askForm textarea,#askForm select').forEach(function(e){e.disabled=d});
+  ['exampleBtn','sampleBtn','lockBtn'].forEach(function(id){$(id).disabled=d});
+  if(!d)applyMode();
+}
+$('askForm').addEventListener('submit',async function(ev){
+  ev.preventDefault();if(lockBusy||state.locked)return;
+  if(!validate())return;
+  lockBusy=true;$('lockBtn').disabled=true;
+  var L={question:F.q.value.trim(),measure:F.measure.value.trim(),unit:F.unit.value.trim(),condA:F.condA.value.trim(),condB:F.condB.value.trim(),
+    better:radio('better'),prediction:radio('pred'),mode:radio('mode'),nPerCond:parseInt(F.nPer.value,10),blind:F.blind.checked};
+  L.lockedAt=new Date().toISOString();
+  L.canonical=JSON.stringify({question:L.question,measure:L.measure,unit:L.unit,condA:L.condA,condB:L.condB,better:L.better,prediction:L.prediction,mode:L.mode,nPerCond:L.nPerCond,blind:L.blind,lockedAt:L.lockedAt});
+  var fp=await fingerprint(L.canonical);
+  L.fingerprint=fp.hex;L.fpFallback=fp.fallback;L.seed=parseInt(fp.hex.slice(0,8),16)>>>0;L.isSample=false;
+  state.locked=L;state.run=1;
+  setFormDisabled(true);renderLocked();announce('Rules locked.');lockBusy=false;
+  $('startBtn').focus();
+});
+function renderLocked(){
+  var L=state.locked,c=$('lockedCard');
+  c.hidden=false;var t=$('lockedText');t.textContent='';
+  t.appendChild(document.createTextNode('🔒 Locked at '+L.lockedAt.slice(11,19)+' UTC · '+(L.fpFallback?'Fingerprint (fallback hash) ':'Fingerprint ')));
+  var s=document.createElement('span');s.className='fp';s.id='fpShown';s.textContent=shortFp(L.fingerprint);t.appendChild(s);
+  t.appendChild(document.createTextNode('. These rules can\'t change now — that\'s what keeps the test honest.'));
+}
+$('exampleBtn').addEventListener('click',function(){
+  if(state.locked)return;
+  F.q.value='Does humming a song make my reactions slower?';setRadio('mode','reaction');applyMode();
+  F.condA.value='Silent';F.condB.value='Humming';setRadio('better','lower');setRadio('pred','A');F.nPer.value='10';F.blind.checked=false;
+  ['q','measure','unit','condA','condB'].forEach(function(k){setErr(k,null)});
+  $('lockBtn').scrollIntoView({block:'center'});$('lockBtn').focus();announce('Example filled in. Press Lock it when ready.');
+});
+$('overBtn').addEventListener('click',function(){if(window.confirm('Discard this locked test?'))resetAll()});
+function resetAll(){
+  state.locked=null;state.schedule=[];state.blindMap=null;state.trials=[];state.results=null;state.run=1;state.aborted=false;
+  rxStop();histToken++;
+  $('askForm').reset();autoFilled=false;setFormDisabled(false);applyMode();
+  ['q','measure','unit','condA','condB'].forEach(function(k){setErr(k,null)});
+  $('lockedCard').hidden=true;$('copyBox').hidden=true;showStep('ask');
+}
+$('sampleBtn').addEventListener('click',async function(){
+  if(state.locked)return;
+  var S=SAMPLE,L={question:S.question,measure:S.measure,unit:S.unit,condA:S.condA,condB:S.condB,better:S.better,prediction:S.prediction,mode:'manual',nPerCond:10,blind:false};
+  L.lockedAt=new Date().toISOString();
+  L.canonical=JSON.stringify({question:L.question,measure:L.measure,unit:L.unit,condA:L.condA,condB:L.condB,better:L.better,prediction:L.prediction,mode:L.mode,nPerCond:L.nPerCond,blind:L.blind,lockedAt:L.lockedAt});
+  var fp=await fingerprint(L.canonical);L.fingerprint=fp.hex;L.fpFallback=fp.fallback;L.seed=parseInt(fp.hex.slice(0,8),16)>>>0;L.isSample=true;
+  state.locked=L;state.run=1;state.aborted=false;state.blindMap={X:'A',Y:'B'};
+  var sched=[],trials=[],ia=0,ib=0,o=0;
+  for(var b=0;b<10;b++){var pair=(b%2===0)?['A','B']:['B','A'];
+    pair.forEach(function(c){o++;var wu=c==='A'?ia<2:ib<2;var v=c==='A'?S.A[ia++]:S.B[ib++];
+      sched.push({order:o,cond:c,warmup:wu});trials.push({order:o,cond:c,code:c,warmup:wu,value:v,flags:[],retries:0})})}
+  state.schedule=sched;state.trials=trials;
+  setFormDisabled(true);renderLocked();
+  showVerdict();
+});
+
+/* ---------- Run ---------- */
+$('startBtn').addEventListener('click',startRun);
+function makeSchedule(){
+  var n=state.locked.nPerCond,sched=[],cnt={A:0,B:0},o=0;
+  for(var b=0;b<n;b++){var pair=coin()?['A','B']:['B','A'];
+    pair.forEach(function(c){o++;sched.push({order:o,cond:c,warmup:cnt[c]<2});cnt[c]++})}
+  state.schedule=sched;state.blindMap=coin()?{X:'A',Y:'B'}:{X:'B',Y:'A'};
+}
+function startRun(){
+  makeSchedule();state.trials=[];state.results=null;state.aborted=false;
+  var rx=state.locked.mode==='reaction';
+  $('reactionPanel').hidden=!rx;$('manualPanel').hidden=rx;$('undoBtn').hidden=rx;
+  showStep('run');renderRun();
+  if(rx){rxReady();$('stage').focus()}else $('mval').focus();
+}
+function codeOf(c){return state.locked.blind?(state.blindMap.X===c?'X':'Y'):c}
+function renderRun(){
+  var L=state.locked,tot=total(),k=state.trials.length;
+  $('trialNo').textContent='Trial '+Math.min(k+1,tot)+' of '+tot;
+  var pr=$('prog');pr.max=tot;pr.value=k;
+  if(k>=tot)return;
+  var s=state.schedule[k],cl=$('condLabel');cl.textContent='';
+  cl.appendChild(document.createTextNode(L.blind?'Next: Condition '+codeOf(s.cond):'Next: Condition '+s.cond+' — '+nameOf(s.cond)));
+  if(s.warmup){var w=document.createElement('span');w.className='wtag';w.textContent='Warm-up — not counted';cl.appendChild(w)}
+  $('helper').hidden=!L.blind;$('helperText').textContent='Set up: '+nameOf(s.cond)+' (this is condition '+s.cond+').';
+  var m=L.measure+' ('+L.unit+') for '+(L.blind?'condition '+codeOf(s.cond):nameOf(s.cond));
+  $('mlabel').textContent=m;
+  $('undoBtn').disabled=k===0;
+  var tb=$('log').tBodies[0];tb.textContent='';
+  state.trials.forEach(function(t){
+    var tr=document.createElement('tr');if(t.warmup)tr.className='wu';
+    var cond=L.blind?t.code:t.cond+' — '+nameOf(t.cond);
+    var note=(t.warmup?'warm-up':'')+(t.retries?(t.warmup?', ':'')+t.retries+' retr'+(t.retries>1?'ies':'y'):'');
+    [t.order,cond,fmtVal(t.value),note].forEach(function(v,i){var td=document.createElement('td');td.textContent=v;if(i===2)td.className='mono';tr.appendChild(td)});
+    tb.appendChild(tr);
+  });
+}
+function fmtVal(v){return Number.isInteger(v)?String(v):String(Math.round(v*1000)/1000)}
+function recordTrial(value,flags,retries){
+  var k=state.trials.length,s=state.schedule[k];
+  state.trials.push({order:s.order,cond:s.cond,code:codeOf(s.cond),warmup:s.warmup,value:value,flags:flags,retries:retries});
+  renderRun();
+  if(state.trials.length>=total()){announce('All '+total()+' trials done. Calculating your verdict.');setTimeout(showVerdict,reaction_done_delay())}
+}
+function reaction_done_delay(){return state.locked.mode==='reaction'?950:0}
+/* reaction machine */
+var rx={phase:'idle',timer:null,miss:null,t0:0,retries:0,flags:[]};
+var stage=$('stage');
+function setStage(st,main,sub){stage.dataset.state=st;$('stageMain').textContent=main;$('stageSub').textContent=sub||''}
+function rxStop(){clearTimeout(rx.timer);clearTimeout(rx.miss);rx.phase='idle'}
+function rxReady(){
+  rxStop();if(state.trials.length>=total())return;rx.phase='ready';
+  var s=state.schedule[state.trials.length];
+  var who=state.locked.blind?'condition '+codeOf(s.cond):nameOf(s.cond);
+  setStage('ready','Set up: '+who+'.','Then press Space, Enter, or tap here to start.');
+}
+function rxStart(){
+  rx.phase='waiting';setStage('waiting','Wait for GREEN…','');announce('Waiting');
+  rx.timer=setTimeout(rxGo,1500+Math.random()*2500);
+}
+function rxGo(){
+  rx.phase='arming';setStage('go','GO! ●','');
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+    if(rx.phase!=='arming')return;
+    rx.t0=performance.now();rx.phase='go';announce('Go');
+    rx.miss=setTimeout(function(){if(rx.phase==='go')rxRetry('slow','Missed it (over 1.5 s). Retrying.')},1500);
+  })});
+}
+function rxRetry(flag,msg){
+  clearTimeout(rx.timer);clearTimeout(rx.miss);rx.phase='msg';rx.flags.push(flag);rx.retries++;
+  setStage('msg',msg,'');announce(msg);rx.timer=setTimeout(rxReady,1500);
+}
+function rxPress(){
+  if(rx.phase==='ready')rxStart();
+  else if(rx.phase==='waiting')rxRetry('early',"Too early! That trial didn't count — try again.");
+  else if(rx.phase==='go'){
+    var rt=performance.now()-rx.t0;clearTimeout(rx.miss);
+    if(rt<100){rxRetry('anticipation','Under 100 ms is faster than humanly possible — probably a guess. Retrying.');return}
+    var v=Math.round(rt);rx.phase='result';setStage('result',v+' ms','');announce('Recorded '+v+' milliseconds');
+    var f=rx.flags,r=rx.retries;rx.flags=[];rx.retries=0;
+    recordTrial(v,f,r);
+    if(state.trials.length<total())rx.timer=setTimeout(rxReady,900);
+  }
+}
+stage.addEventListener('keydown',function(e){
+  if(e.key===' '||e.key==='Enter'||e.code==='Space'){e.preventDefault();if(!e.repeat)rxPress()}
+});
+stage.addEventListener('pointerdown',function(e){e.preventDefault();rxPress()});
+stage.addEventListener('click',function(e){e.preventDefault()});
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden&&(rx.phase==='waiting'||rx.phase==='go'||rx.phase==='arming'))rxRetry('tab','Trial cancelled because you switched tabs. Retrying.');
+});
+/* manual */
+$('manualPanel').addEventListener('submit',function(e){
+  e.preventDefault();var inp=$('mval'),raw=inp.value.trim(),v=Number(raw);
+  if(raw===''||!isFinite(v)){$('e-mval').hidden=false;inp.setAttribute('aria-invalid','true');inp.focus();announce('Enter a number, e.g. 72.5.');return}
+  $('e-mval').hidden=true;inp.removeAttribute('aria-invalid');inp.value='';
+  recordTrial(v,[],0);announce('Recorded '+fmtVal(v));if(state.trials.length<total())inp.focus();
+});
+$('undoBtn').addEventListener('click',function(){if(state.trials.length){state.trials.pop();renderRun();$('mval').focus();announce('Last value removed')}});
+$('abortBtn').addEventListener('click',function(){
+  if(!window.confirm('Abort the run? Your data so far will be kept for export, but no verdict is given for an unfinished schedule.'))return;
+  rxStop();state.aborted=true;showVerdict();
+});
+
+/* ---------- Verdict ---------- */
+var histToken=0,histState=null;
+var VNAME={REAL:'LIKELY REAL',CANT:"CAN'T TELL",LUCK:'LIKELY LUCK'},VICON={REAL:'✔',CANT:'?',LUCK:'≈'};
+function compute(){
+  var L=state.locked,counted=state.trials.filter(function(t){return!t.warmup});
+  var a=counted.filter(function(t){return t.cond==='A'}).map(function(t){return t.value});
+  var b=counted.filter(function(t){return t.cond==='B'}).map(function(t){return t.value});
+  state.results=analyze({a:a,b:b,counted:counted,better:L.better,prediction:L.prediction,seed:L.seed,nameA:L.condA,nameB:L.condB});
+  state.results.outliers=findOutliers(counted);
+  return state.results;
+}
+function findOutliers(counted){
+  var out=[];['A','B'].forEach(function(c){var v=counted.filter(function(t){return t.cond===c}).map(function(t){return t.value});
+    if(v.length<3)return;var m=mean(v),sd=Math.sqrt(variance(v));if(!(sd>0))return;
+    v.forEach(function(x){if(Math.abs(x-m)>5*sd)out.push(x)})});
+  return out;
+}
+function texts(r){
+  var L=state.locked,u=L.unit,X=worldsPhrase(r.p);
+  var head='Luck alone gave a gap this big in '+X+' worlds.';
+  var body;
+  if(r.verdict==='REAL'){
+    var bc=r.obs>0?L.condB:L.condA;
+    body=VICON.REAL+' '+VNAME.REAL+' — With these rules, '+bc+' gave '+(L.better==='lower'?'lower':'higher')+' '+L.measure+' by '+fmt(Math.abs(r.rawDiff))+' '+u+' (95% range '+fmt(r.lo)+' to '+fmt(r.hi)+'). Luck rarely produces a gap this big.';
+  }else if(r.verdict==='LUCK'){
+    body=VICON.LUCK+' '+VNAME.LUCK+' — No sign of a real difference: luck makes gaps like this all the time ('+X+' worlds), and the 95% range ('+fmt(r.lo)+' to '+fmt(r.hi)+') sits close to zero. A tiny effect can\'t be ruled out.';
+  }else{
+    body=VICON.CANT+' '+VNAME.CANT+' — The gap of '+fmt(r.rawDiff)+' '+u+' could easily be luck ('+X+' worlds).'+(r.reason?' '+cap(r.reason)+'.':'')+(r.extra?' To find out: '+r.extra:'');
+  }
+  var test='Test: permutation test, '+r.testType+', 10,000 shuffles, seed '+r.seed+'. Same data + same seed = same answer.';
+  return{head:head,body:body,test:test,pLine:pEq(r.p)};
+}
+function practiceText(pr){
+  if(!pr)return'Not enough data for a trend check.';
+  if(pr.skipped)return'✓ No variation to check for a trend over time.';
+  var rho=pr.rho.toFixed(2),p=pr.p.toFixed(3);
+  if(pr.flag)return'⚠ Trend over time detected (ρ='+rho+', p='+p+'): your numbers were drifting '+(pr.rho<0?'down':'up')+' as you went. You may simply be getting used to the task (or tiring). Randomized blocks spread this across both conditions, but it adds noise.';
+  return'✓ No clear trend over time (ρ='+rho+', p='+p+').';
+}
+function showVerdict(){
+  var L=state.locked,complete=!state.aborted&&state.trials.length>=total();
+  showStep('verdict');
+  $('sampleBanner').hidden=!L.isSample;
+  $('vIncomplete').hidden=complete;$('vFull').hidden=!complete;
+  $('pngBtn').hidden=!complete;$('copyBtn').hidden=!complete;$('copyBox').hidden=true;
+  $('againBtn').hidden=L.isSample;
+  histToken++;
+  if(!complete){
+    state.results=null;
+    $('incText').textContent='Run stopped after '+state.trials.length+' of '+total()+' trials. No verdict — an unfinished schedule could be unfair. You can still export your data.';
+    announce('Run stopped. No verdict. You can still export your data.');return;
+  }
+  var r=compute(),t=texts(r);
+  $('reveal').hidden=!L.blind;
+  if(L.blind){$('reveal').textContent='Reveal: X was '+nameOf(state.blindMap.X)+', Y was '+nameOf(state.blindMap.Y)+'.'}
+  var bd=$('badge');bd.className='badge '+r.verdict;bd.textContent=VICON[r.verdict]+' '+VNAME[r.verdict];
+  $('vHead').textContent=t.head+' ('+t.pLine+')';
+  $('vBody').textContent=t.body;$('vTest').textContent=t.test;
+  var o=$('vOutlier');o.hidden=!r.outliers.length;if(r.outliers.length)o.textContent='One value looks extreme ('+r.outliers[0]+'). Typo? Results include it as entered.';
+  var n=$('nums');n.textContent='';
+  [['Mean A — '+L.condA+' (n='+r.nA+' counted)',fmt(r.meanA)+' '+L.unit],['Mean B — '+L.condB+' (n='+r.nB+' counted)',fmt(r.meanB)+' '+L.unit],
+   ['Difference (B − A) with 95% range',fmt(r.rawDiff,true)+' '+L.unit+' ('+fmt(r.lo,true)+' to '+fmt(r.hi,true)+')'],
+   ['p-value ('+r.testType+')',fmtP(r.p)],['Seed',String(r.seed)]].forEach(function(x){
+    var dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=x[0];var s=document.createElement('span');s.className='hl';s.textContent=x[1];dd.appendChild(s);n.appendChild(dt);n.appendChild(dd)});
+  var pb=$('pracBox');$('pracText').textContent=practiceText(r.practice);$('pracText').className='pr'+(r.practice&&r.practice.flag?' warn':'');
+  var ul=$('cannot');ul.textContent='';
+  ["It's one person on one day — it may not hold for others, or for you tomorrow.","Expectation and effort can change results; blind-code mode reduces this but doesn't remove it."]
+   .concat(L.mode==='reaction'?['Browser timing has jitter of about one screen frame (~8–17 ms) or more; it affects both conditions equally, so it adds noise, not bias.']:[])
+   .concat(["It doesn't tell you WHY there's a difference.","This is a learning tool, not medical or professional advice."]).forEach(function(s){var li=document.createElement('li');li.textContent=s;ul.appendChild(li)});
+  var summ=t.head+' '+t.body;
+  var cv=$('hist');cv.setAttribute('aria-label',summ+' Histogram of '+r.perm.length.toLocaleString('en-US')+' simulated gaps; your observed gap was '+fmt(r.rawDiff,true)+' '+L.unit+'.');
+  var degenerate=r.sdPooled===0&&r.rawDiff===0;
+  $('histCap').textContent=(degenerate?'Every shuffle gives 0 — no variation. ':'')+'Each bar counts simulated worlds in which the condition labels were shuffled at random. Hatched orange bars: worlds where luck alone gave a gap at least as big as yours ('+(r.hits?countHits(r.hits).toLocaleString('en-US'):0)+' of 10,000). Vertical line: your result.';
+  announce(VNAME[r.verdict]+'. '+t.head+' '+t.body);
+  setupHist(r);
+}
+function countHits(h){var c=0;for(var i=0;i<h.length;i++)c+=h[i];return c}
+function palette(light){
+  if(light)return{ink:'#1B1F2A',muted:'#4E5566',line:'#D9D3C4',bar:'#8A93A6',accent:'#C2410C',surface:'#FFFFFF',paper:'#FAF7F0'};
+  var cs=getComputedStyle(document.documentElement),g=function(k){return cs.getPropertyValue(k).trim()};
+  return{ink:g('--ink'),muted:g('--muted'),line:g('--line'),bar:g('--bar'),accent:g('--accent'),surface:g('--surface'),paper:g('--paper')};
+}
+function histSetup(r){
+  var perm=r.perm,mn=Infinity,mx=-Infinity,i;
+  for(i=0;i<perm.length;i++){if(perm[i]<mn)mn=perm[i];if(perm[i]>mx)mx=perm[i]}
+  mn=Math.min(mn,r.rawDiff);mx=Math.max(mx,r.rawDiff);
+  if(mx-mn<1e-9){mn-=1;mx+=1}
+  var pad=(mx-mn)*0.05;mn-=pad;mx+=pad;
+  var B=40,bi=new Uint8Array(perm.length),full=new Array(B).fill(0);
+  for(i=0;i<perm.length;i++){var b=Math.min(B-1,Math.floor((perm[i]-mn)/(mx-mn)*B));bi[i]=b;full[b]++}
+  return{mn:mn,mx:mx,B:B,bi:bi,maxC:Math.max.apply(null,full)};
+}
+function drawHist(ctx,x,y,W,H,r,hs,k,pal,fs,unit){
+  ctx.save();ctx.translate(x,y);
+  var ml=fs*3.2,mr=fs,mt=fs*2,mb=fs*3.6,pw=W-ml-mr,ph=H-mt-mb,B=hs.B;
+  var cn=new Array(B).fill(0),ce=new Array(B).fill(0);
+  for(var i=0;i<k;i++){cn[hs.bi[i]]++;if(r.hits[i])ce[hs.bi[i]]++}
+  ctx.font=fs+'px system-ui,sans-serif';ctx.textBaseline='alphabetic';
+  var bw=pw/B;
+  // hatch
+  var pc=document.createElement('canvas');pc.width=pc.height=8;var px=pc.getContext('2d');px.fillStyle=pal.accent;px.fillRect(0,0,8,8);px.strokeStyle=pal.surface;px.lineWidth=2;px.beginPath();px.moveTo(-2,10);px.lineTo(10,-2);px.moveTo(-2,2);px.lineTo(2,-2);px.moveTo(6,10);px.lineTo(10,6);px.stroke();
+  var pat=ctx.createPattern(pc,'repeat');
+  for(var b=0;b<B;b++){
+    var hN=(cn[b]-ce[b])/hs.maxC*ph,hE=ce[b]/hs.maxC*ph,bx=b*bw+ml;
+    ctx.fillStyle=pal.bar;ctx.fillRect(bx+0.5,mt+ph-hN,bw-1,hN);
+    if(hE>0){ctx.fillStyle=pat;ctx.fillRect(bx+0.5,mt+ph-hN-hE,bw-1,hE);ctx.strokeStyle=pal.accent;ctx.lineWidth=1;ctx.strokeRect(bx+0.5,mt+ph-hN-hE,bw-1,hE)}
+  }
+  ctx.strokeStyle=pal.ink;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(ml,mt+ph);ctx.lineTo(ml+pw,mt+ph);ctx.stroke();
+  ctx.fillStyle=pal.muted;ctx.textAlign='center';
+  for(var t=0;t<=4;t++){var v=hs.mn+(hs.mx-hs.mn)*t/4,tx=ml+pw*t/4;ctx.textAlign=t===0?'left':t===4?'right':'center';ctx.fillText(fmt(v),tx+(t===0?-fs:0),mt+ph+fs*1.3);ctx.beginPath();ctx.moveTo(tx,mt+ph);ctx.lineTo(tx,mt+ph+4);ctx.stroke()}
+  ctx.fillStyle=pal.ink;ctx.textAlign='center';var xl='Gap between B and A ('+unit+'), if labels were pure luck';if(ctx.measureText(xl).width>W-4)xl='B − A gap ('+unit+') under pure luck';ctx.fillText(xl,W/2,H-fs*0.4);
+  var ox=ml+(r.rawDiff-hs.mn)/(hs.mx-hs.mn)*pw;
+  ctx.strokeStyle=pal.ink;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ox,mt-fs*0.3);ctx.lineTo(ox,mt+ph);ctx.stroke();
+  var lab='You: '+fmt(r.rawDiff,true)+' '+unit,tw=ctx.measureText(lab).width;
+  ctx.textAlign='left';var lx=ox+4;if(lx+tw>W-2){lx=ox-4-tw}
+  ctx.fillStyle=pal.surface;ctx.fillRect(lx-2,mt-fs*1.5,tw+4,fs*1.3);ctx.fillStyle=pal.ink;ctx.font='bold '+fs+'px system-ui,sans-serif';ctx.fillText(lab,lx,mt-fs*0.5);
+  ctx.restore();
+}
+function setupHist(r){
+  var cv=$('hist'),hs=histSetup(r),tok=histToken;histState={r:r,hs:hs,k:r.perm.length};
+  function size(){var w=cv.clientWidth||320,h=w<500?230:280,dpr=window.devicePixelRatio||1;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);return{w:w,h:h,dpr:dpr}}
+  function draw(k){var s=size(),ctx=cv.getContext('2d');ctx.setTransform(s.dpr,0,0,s.dpr,0,0);ctx.clearRect(0,0,s.w,s.h);drawHist(ctx,0,0,s.w,s.h,r,hs,k,palette(false),s.w<500?11:12.5,state.locked.unit);histState.k=k}
+  var N=r.perm.length,cEl=$('histCount');
+  if(reduce()){draw(N);cEl.textContent='';return}
+  cEl.setAttribute('aria-hidden','true');var k=0;
+  (function step(){
+    if(tok!==histToken)return;
+    k=Math.min(N,k+500);draw(k);cEl.textContent='Worlds simulated: '+k.toLocaleString('en-US')+' / '+N.toLocaleString('en-US');
+    if(k<N)requestAnimationFrame(step);else{cEl.textContent='Worlds simulated: '+N.toLocaleString('en-US')}
+  })();
+}
+var rsT;window.addEventListener('resize',function(){clearTimeout(rsT);rsT=setTimeout(function(){if(state.step==='verdict'&&state.results&&histState&&histState.k===histState.r.perm.length)setupHistFinal()},150)});
+function setupHistFinal(){
+  var cv=$('hist'),r=histState.r,hs=histState.hs,w=cv.clientWidth||320,h=w<500?230:280,dpr=window.devicePixelRatio||1;
+  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);var ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  drawHist(ctx,0,0,w,h,r,hs,r.perm.length,palette(false),w<500?11:12.5,state.locked.unit);
+}
+$('againBtn').addEventListener('click',function(){
+  if(state.locked.isSample)return;state.run++;state.results=null;startRun();announce('Run '+state.run+' started with the same rules.');
+});
+$('newBtn').addEventListener('click',resetAll);
+
+/* ---------- exports ---------- */
+function stamp(){var d=new Date();return d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'-'+pad2(d.getHours())+pad2(d.getMinutes())}
+function fname(ext){return'lucklab-'+shortFp(state.locked.fingerprint)+'-'+stamp()+'.'+ext}
+function download(name,blob){
+  var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url)},500);
+}
+function csvEsc(v){v=String(v);return'"'+v.replace(/"/g,'""')+'"'}
+function oneLine(s){return String(s).replace(/[\r\n]+/g,' ')}
+function buildCSV(){
+  var L=state.locked,lines=[];
+  if(L.isSample)lines.push('# SAMPLE DATA — made up for demonstration, not a real experiment.');
+  lines.push('# question: '+oneLine(L.question));lines.push('# fingerprint: '+shortFp(L.fingerprint)+' ('+L.fingerprint+')'+(L.fpFallback?' [fallback hash]':''));
+  lines.push('# lockedAt: '+L.lockedAt);lines.push('# seed: '+L.seed);lines.push('# sample: '+(!!L.isSample));lines.push('# run: #'+state.run);
+  lines.push('order,condition,condition_name,blind_code,warmup,value,unit,retries,flags');
+  state.trials.forEach(function(t){lines.push([t.order,t.cond,csvEsc(nameOf(t.cond)),L.blind?t.code:'',t.warmup,t.value,csvEsc(L.unit),t.retries,csvEsc(t.flags.join(';'))].join(','))});
+  return lines.join('\n')+'\n';
+}
+function resultsForJSON(){
+  var r=state.results;if(!r)return null;
+  return{meanA:r.meanA,meanB:r.meanB,nA:r.nA,nB:r.nB,rawDiff:r.rawDiff,ci:[r.lo,r.hi],p:r.p,p2:r.p2,testType:r.testType,verdict:VNAME[r.verdict],reason:r.reason,extraTrials:r.extra,
+    practice:r.practice?{rho:r.practice.rho,p:r.practice.p,flag:r.practice.flag}:null};
+}
+function buildJSON(){
+  var L=state.locked,lk={};Object.keys(L).forEach(function(k){if(k!=='canonical')lk[k]=L[k]});
+  return JSON.stringify({app:'LuckLab',version:'1.0',note:L.isSample?'SAMPLE DATA — made up for demonstration, not a real experiment.':undefined,run:state.run,locked:lk,canonicalString:L.canonical,fingerprint:L.fingerprint,
+    blindMap:state.blindMap,schedule:state.schedule,trials:state.trials,results:resultsForJSON(),sample:!!L.isSample,generatedAt:new Date().toISOString()},null,2);
+}
+function wrap(ctx,text,maxW,maxLines){
+  var words=text.split(/\s+/),lines=[],cur='';
+  for(var i=0;i<words.length;i++){var t=cur?cur+' '+words[i]:words[i];if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=words[i]}else cur=t}
+  if(cur)lines.push(cur);
+  if(lines.length>maxLines){lines=lines.slice(0,maxLines);var l=lines[maxLines-1];while(l.length&&ctx.measureText(l+'…').width>maxW)l=l.slice(0,-1);lines[maxLines-1]=l+'…'}
+  return lines;
+}
+function buildCard(){
+  var L=state.locked,r=state.results,t=texts(r),pal=palette(true),cv=document.createElement('canvas');cv.width=1200;cv.height=675;
+  var c=cv.getContext('2d');c.fillStyle=pal.paper;c.fillRect(0,0,1200,675);
+  c.strokeStyle=pal.ink;c.lineWidth=4;c.strokeRect(20,20,1160,635);
+  c.textBaseline='alphabetic';c.textAlign='left';c.fillStyle=pal.ink;c.font='bold 40px system-ui,sans-serif';c.fillText('LuckLab',50,80);
+  c.font='26px system-ui,sans-serif';var q=wrap(c,'“'+L.question+'”',1100,2);q.forEach(function(l,i){c.fillText(l,50,125+i*32)});
+  var col={REAL:'#166534',CANT:'#1E40AF',LUCK:'#92400E'}[r.verdict];
+  c.font='bold 34px system-ui,sans-serif';var bt=VICON[r.verdict]+' '+VNAME[r.verdict],bw=c.measureText(bt).width+40;
+  c.lineWidth=5;c.strokeStyle=col;c.fillStyle='#fff';c.fillRect(50,195,bw,56);c.strokeRect(50,195,bw,56);c.fillStyle=col;c.fillText(bt,70,235);
+  c.fillStyle=pal.ink;c.font='24px system-ui,sans-serif';wrap(c,t.head+' ('+t.pLine+') Gap (B '+L.condB+' − A '+L.condA+'): '+fmt(r.rawDiff,true)+' '+L.unit+', 95% range '+fmt(r.lo,true)+' to '+fmt(r.hi,true)+'.',1100,2).forEach(function(l,i){c.fillText(l,50,285+i*30)});
+  var hs=histState&&histState.r===r?histState.hs:histSetup(r);
+  drawHist(c,50,335,1100,285,r,hs,r.perm.length,pal,16,L.unit);
+  c.fillStyle=pal.muted;c.font='16px ui-monospace,Menlo,monospace';
+  var ft=shortFp(L.fingerprint)+' · locked '+L.lockedAt+' · seed '+r.seed+' · run #'+state.run+' · lucklab (offline)';c.fillText(ft,50,645);
+  if(L.isSample){c.save();c.translate(600,340);c.rotate(-Math.PI/9);c.fillStyle='rgba(194,65,12,0.28)';c.font='bold 120px system-ui,sans-serif';c.textAlign='center';c.fillText('SAMPLE DATA',0,0);c.restore()}
+  return cv;
+}
+function buildSummary(){
+  var L=state.locked,r=state.results,t=texts(r);
+  return(L.isSample?'SAMPLE DATA — made up for demonstration, not a real experiment.\n':'')+'LuckLab result — "'+L.question+'"\nVerdict: '+VNAME[r.verdict]+'. '+t.head+'\nA ('+L.condA+'): '+fmt(r.meanA)+' '+L.unit+' (n='+r.nA+') · B ('+L.condB+'): '+fmt(r.meanB)+' '+L.unit+' (n='+r.nB+')\nGap: '+fmt(r.rawDiff,true)+' '+L.unit+', 95% range '+fmt(r.lo,true)+' to '+fmt(r.hi,true)+'; '+pEq(r.p)+' ('+r.testType+')\nLocked '+L.lockedAt+' · fingerprint '+shortFp(L.fingerprint)+(state.run>1?' · Run #'+state.run:'');
+}
+$('csvBtn').addEventListener('click',function(){download(fname('csv'),new Blob([buildCSV()],{type:'text/csv;charset=utf-8'}));toast('CSV downloaded')});
+$('jsonBtn').addEventListener('click',function(){download(fname('json'),new Blob([buildJSON()],{type:'application/json'}));toast('JSON downloaded')});
+$('pngBtn').addEventListener('click',function(){
+  if(!state.results)return;buildCard().toBlob(function(b){if(!b){showAlert('Could not make the PNG on this browser.');return}download(fname('png'),b);toast('PNG downloaded')},'image/png');
+});
+$('copyBtn').addEventListener('click',async function(){
+  if(!state.results)return;var txt=buildSummary(),box=$('copyBox'),ok=false;
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(txt);ok=true}}catch(e){}
+  if(!ok){try{box.hidden=false;box.value=txt;box.select();ok=document.execCommand('copy')}catch(e){ok=false}}
+  if(ok){box.hidden=true;toast('Copied!')}else{box.hidden=false;box.value=txt;box.focus();box.select();toast("Couldn't copy — select the text below instead")}
+});
+
+/* ---------- self test & exposure ---------- */
+function selftest(){
+  var res=[];function chk(n,ok){res.push((ok?'PASS':'FAIL')+' '+n);console.log((ok?'PASS':'FAIL')+' '+n)}
+  var r1=mulberry32(42),r2=mulberry32(42);chk('1 mulberry32 deterministic',[r1(),r1(),r1()].join()===[r2(),r2(),r2()].join());
+  var sv=sampleVals(),mk=function(){return analyze({a:sv.a,b:sv.b,better:'lower',prediction:'B',seed:12345})};
+  var s1=mk(),s2=mk(),j=function(r){return JSON.stringify({p:r.p,p2:r.p2,lo:r.lo,hi:r.hi,v:r.verdict,pr:r.practice})};
+  chk('2 reproducible',j(s1)===j(s2));
+  chk('3 sample LIKELY REAL',s1.verdict==='REAL'&&s1.p<=0.01&&s1.hi<0);
+  var s4=analyze({a:[300,300,300,300,300,300,300,300],b:[300,300,300,300,300,300,300,300],better:'lower',prediction:'none',seed:1});
+  chk('4 identical',s4.verdict==='CANT'&&/every value was identical/.test(s4.reason));
+  var base=[300,310,290,305,295,300,302,298],s5=analyze({a:base,b:[298,302,300,295,305,290,310,300],better:'lower',prediction:'none',seed:2});
+  chk('5 reordered not REAL',s5.p2>=0.5&&s5.verdict!=='REAL');
+  var s6=analyze({a:[100,101,102,103,104,105,106,107],b:[200,201,202,203,204,205,206,207],better:'lower',prediction:'none',seed:3});
+  chk('6 big gap REAL',s6.verdict==='REAL'&&s6.p<0.001+1e-12);
+  var s7=analyze({a:[1,2,3],b:[5,6,7,8,9],better:'lower',prediction:'none',seed:4});
+  chk('7 too few',s7.verdict==='CANT'&&/too few counted/.test(s7.reason));
+  var s8=analyze({a:[200,201,202,203,204,205,206,207],b:[100,101,102,103,104,105,106,107],better:'lower',prediction:'A',seed:5});
+  chk('8 opposite',s8.verdict==='CANT'&&/OPPOSITE/.test(s8.reason));
+  return res;
+}
+window.LuckLab={stats:{permTest:permTest,bootstrapCI:bootstrapCI,spearman:spearman,verdict:decide,mulberry32:mulberry32,analyze:analyze,practiceCheck:practiceCheck},state:state,SAMPLE:SAMPLE,selftest:selftest,buildCSV:buildCSV,buildJSON:buildJSON,buildSummary:buildSummary};
+applyMode();showStep('ask');$('h-ask').blur();
+if(/[?&]selftest/.test(location.search))selftest();
+})();
+</script>
+</body>
+</html>
