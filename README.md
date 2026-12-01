@@ -12,7 +12,7 @@ Open `index.html` in any modern browser (no install, no internet).
 Try "Try an example" or "See a sample verdict" for a quick look.
 
 ## How the verdict works
-Permutation test: the condition labels are shuffled 10,000 times ("parallel worlds where the condition didn't matter"); p = (worlds with a gap at least as big + 1) / (10,000 + 1). One-sided if you locked a prediction, otherwise two-sided. A 95% bootstrap interval for the gap uses 10,000 resamples. A seeded PRNG (mulberry32, seeded from the fingerprint) makes results reproducible. Verdict: LIKELY REAL (p <= 0.05 and the interval excludes 0), LIKELY LUCK (p >= 0.5 and a narrow interval around 0), otherwise CAN'T TELL with an approximate extra-trials estimate for about 80% power. Practice-effect check: Spearman trend of values over trial order (2,000-shuffle permutation p).
+Permutation test: the condition labels are shuffled 10,000 times ("parallel worlds where the condition didn't matter"); p = (worlds with a gap at least as big + 1) / (10,000 + 1). One-sided if you locked a prediction, otherwise two-sided. A 95% bootstrap interval for the gap uses 10,000 resamples. A seeded PRNG (mulberry32, seeded from the fingerprint) makes results reproducible. Verdict: LIKELY REAL (p <= 0.05 and the interval excludes 0), LIKELY LUCK (no big effect seen) (two-sided p >= 0.2 and the whole 95% range lies within +-1 pooled standard deviation of the counted values; it rules out a big effect, but a small real effect cannot be excluded with so few trials), otherwise CAN'T TELL with an approximate extra-trials estimate for about 80% power. Practice-effect check: Spearman trend of values over trial order (2,000-shuffle permutation p).
 
 ## Limitations and honesty notes
 - One person, one day; not generalizable.

@@ -356,7 +356,7 @@ function decide(r){
   if(r.sdPooled===0){return(r.p<=0.05&&agrees(r.obs,pred))?{verdict:'REAL',reason:''}:{verdict:'CANT',reason:''}}
   if(r.p<=0.05&&r.excludesZero&&agrees(r.obs,pred))return{verdict:'REAL',reason:''};
   if(pred!=='none'&&r.p2<=0.05&&!agrees(r.obs,pred))return{verdict:'CANT',reason:'the gap went the OPPOSITE way to your prediction; a one-sided test can\'t confirm it — lock a new test to check it'};
-  if(r.p2>=0.5&&r.lo<=0&&0<=r.hi&&(r.hi-r.lo)/2<=0.5*r.sdPooled)return{verdict:'LUCK',reason:''};
+  if(r.p2>=0.2&&r.lo>=-r.sdPooled&&r.hi<=r.sdPooled)return{verdict:'LUCK',reason:''};
   return{verdict:'CANT',reason:''};
 }
 function extraTrials(r){
@@ -394,6 +394,7 @@ function pEq(p){return p<0.001?'p < 0.001':'p = '+p.toFixed(3)}
 function worldsPhrase(p){return p<0.01?'fewer than 1 of 100':Math.round(100*p)+' of 100'}
 function pad2(n){return(n<10?'0':'')+n}
 function shortFp(fp){return'LL-'+fp.slice(0,4)+'-'+fp.slice(4,8)+'-'+fp.slice(8,12)}
+function lcFirst(s){return /^[A-Z][A-Z0-9]/.test(s)?s:s.charAt(0).toLowerCase()+s.slice(1)}
 function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
 var liveEl=$('live'),liveFlip=false;
 function announce(t){liveFlip=!liveFlip;liveEl.textContent=t+(liveFlip?'':' ')}
@@ -621,7 +622,7 @@ $('abortBtn').addEventListener('click',function(){
 
 /* ---------- Verdict ---------- */
 var histToken=0,histState=null;
-var VNAME={REAL:'LIKELY REAL',CANT:"CAN'T TELL",LUCK:'LIKELY LUCK'},VICON={REAL:'✔',CANT:'?',LUCK:'≈'};
+var VNAME={REAL:'LIKELY REAL',CANT:"CAN'T TELL",LUCK:'LIKELY LUCK (no big effect seen)'},VICON={REAL:'✔',CANT:'?',LUCK:'≈'};
 function compute(){
   var L=state.locked,counted=state.trials.filter(function(t){return!t.warmup});
   var a=counted.filter(function(t){return t.cond==='A'}).map(function(t){return t.value});
@@ -632,8 +633,9 @@ function compute(){
 }
 function findOutliers(counted){
   var out=[];['A','B'].forEach(function(c){var v=counted.filter(function(t){return t.cond===c}).map(function(t){return t.value});
-    if(v.length<3)return;var m=mean(v),sd=Math.sqrt(variance(v));if(!(sd>0))return;
-    v.forEach(function(x){if(Math.abs(x-m)>5*sd)out.push(x)})});
+    if(v.length<3)return;var med=function(z){z=z.slice().sort(function(p,q){return p-q});var h=z.length>>1;return z.length%2?z[h]:(z[h-1]+z[h])/2};
+    var md=med(v),mad=1.4826*med(v.map(function(x){return Math.abs(x-md)}));if(!(mad>0))return;
+    v.forEach(function(x){if(Math.abs(x-md)>5*mad)out.push(x)})});
   return out;
 }
 function texts(r){
@@ -642,9 +644,9 @@ function texts(r){
   var body;
   if(r.verdict==='REAL'){
     var bc=r.obs>0?L.condB:L.condA;
-    body=VICON.REAL+' '+VNAME.REAL+' — With these rules, '+bc+' gave '+(L.better==='lower'?'lower':'higher')+' '+L.measure+' by '+fmt(Math.abs(r.rawDiff))+' '+u+' (95% range '+fmt(r.lo)+' to '+fmt(r.hi)+'). Luck rarely produces a gap this big.';
+    body=VICON.REAL+' '+VNAME.REAL+' — With these rules, '+bc+' gave '+(L.better==='lower'?'lower':'higher')+' '+lcFirst(L.measure)+' by '+fmt(Math.abs(r.rawDiff))+' '+u+' (95% range '+fmt(r.lo)+' to '+fmt(r.hi)+'). Luck rarely produces a gap this big.';
   }else if(r.verdict==='LUCK'){
-    body=VICON.LUCK+' '+VNAME.LUCK+' — No sign of a real difference: luck makes gaps like this all the time ('+X+' worlds), and the 95% range ('+fmt(r.lo)+' to '+fmt(r.hi)+') sits close to zero. A tiny effect can\'t be ruled out.';
+    body=VICON.LUCK+' '+VNAME.LUCK+' — No sign of a real difference: luck makes gaps like this all the time ('+X+' worlds), and the whole 95% range ('+fmt(r.lo)+' to '+fmt(r.hi)+') is within one typical spread of the data. The data rule out a big effect, but a small real effect cannot be excluded with this few trials.';
   }else{
     body=VICON.CANT+' '+VNAME.CANT+' — The gap of '+fmt(r.rawDiff)+' '+u+' could easily be luck ('+X+' worlds).'+(r.reason?' '+cap(r.reason)+'.':'')+(r.extra?' To find out: '+r.extra:'');
   }
@@ -841,6 +843,9 @@ function selftest(){
   chk('4 identical',s4.verdict==='CANT'&&/every value was identical/.test(s4.reason));
   var base=[300,310,290,305,295,300,302,298],s5=analyze({a:base,b:[298,302,300,295,305,290,310,300],better:'lower',prediction:'none',seed:2});
   chk('5 reordered not REAL',s5.p2>=0.5&&s5.verdict!=='REAL');
+  chk('5b reordered LIKELY LUCK reachable',s5.verdict==='LUCK');
+  chk('5c wide range stays CANT',decide({nA:8,nB:8,sdPooled:1,rawDiff:0.5,obs:0.5,p:0.3,p2:0.3,lo:-1.5,hi:1.5,prediction:'none',excludesZero:false}).verdict==='CANT');
+  chk('5d lcFirst',lcFirst('Resting heart rate')==='resting heart rate'&&lcFirst('HRV score')==='HRV score');
   var s6=analyze({a:[100,101,102,103,104,105,106,107],b:[200,201,202,203,204,205,206,207],better:'lower',prediction:'none',seed:3});
   chk('6 big gap REAL',s6.verdict==='REAL'&&s6.p<0.001+1e-12);
   var s7=analyze({a:[1,2,3],b:[5,6,7,8,9],better:'lower',prediction:'none',seed:4});
